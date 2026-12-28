@@ -294,13 +294,12 @@ jobs:
             echo "::warning::UNIXNU_LAB_PASSWORD is not set; using public default password 'password' for user 'unixnu'. Change it after first login!"
           fi
           # Remove --skip-extract once scripts/extract-files.py and proprietary-files.txt @fetch entries are configured.
+          # Current UniXNU CLI: release accepts --os/--gpu-backend/--uefi via common().
+          # Page size is pinned by board.toml [arch] page_size and tb371fc_defconfig.
           args=(
             --os "$OS_PROFILE"
-            --page-size "$PAGE_SIZE"
             --gpu-backend "$GPU_BACKEND"
-            --unixnu ../UniXNU
             --uefi ../uefi-tb371fc
-            --skip-extract
           )
           if [ "$USES_SEED" = true ] && [ "$INIT_DATA" = true ]; then
             args+=(--init-data)

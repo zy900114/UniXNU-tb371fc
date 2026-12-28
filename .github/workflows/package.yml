@@ -138,9 +138,15 @@ jobs:
           path: NativeMetal
       - uses: actions/checkout@v4
         with:
-          repository: zy900114/uefi-tb371fc   # this board's firmware checkout
+          repository: Denis0x00/uefi-j716f   # full Mu-Silicium base + common submodules
           path: uefi-tb371fc
-          submodules: recursive              # the firmware volume builds from the checkout's submodules
+          submodules: recursive
+      - uses: actions/checkout@v4
+        with:
+          repository: zy900114/uefi-tb371fc  # TB371FC board package
+          path: uefi-tb371fc-board
+      - name: stage tb371fcPkg into Mu-Silicium
+        run: cp -a uefi-tb371fc-board/Platforms/Lenovo/tb371fcPkg uefi-tb371fc/Platforms/Lenovo/
 
       - name: select Xcode
         run: |

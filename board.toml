@@ -185,10 +185,15 @@ kernel-ctrr-to-be-enabled = 0
 
 [ipsw]
 # Official Apple CDN URL pinned by UniXNU's ipados-17.7.11-21H461 profile (arm64, iPad7,1..7,4).
-# sha256 from Apple CDN x-amz-meta-digest-sha256; downloaded outside the repository.
+# The IPSW itself is 6835124840 bytes (Apple CDN sha256 c84ad24b6981a859eec499b1802be9ac593acfd3dc0a185a76d06e4d767a1451).
 url = "https://updates.cdn-apple.com/2025SpringFCS/fullrestores/122-77166/DCA6CFE8-90E9-4B92-880D-3DE171798E40/iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw"
-sha256 = "c84ad24b6981a859eec499b1802be9ac593acfd3dc0a185a76d06e4d767a1451"
 bytes = 6835124840
+
+# [ipsw.sha256] must be a table of inner DMG digests (not the IPSW digest);
+# values below are pinned by profiles/os/ipados-17.7.11-21H461/profile.toml.
+[ipsw.sha256]
+"044-76040-038.dmg" = "3f99b859c9728379110b66657c7b15285bcb1925ad8b5726542e2cdcf8b1028d"
+"044-76034-038.dmg" = "b4908cde41d23e6bc05e6af51a2c9eeb00cf0f863a6a18b1600c96a3fd70414f"
 
 [package]
 unixnu = "../UniXNU"

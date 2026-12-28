@@ -1,0 +1,203 @@
+schema_version = 2
+
+# TB371FC / SM8250 / iPadOS 17.7.11 (21H461) — Format 2 device manifest
+# Derived from examples/device/board.toml and Denis0x00/UniXNU-j716f (same vendor,
+# same SM8250 SoC, same OS profile). Values marked REQUIRED_ are NOT measured on
+# TB371FC and must be filled from the stock ZUI firmware / device before any build.
+
+[board]
+example = false
+name = "tb371fc"
+kit = "tb371fc"
+soc = "SM8250"
+soc_source = "sm8250"
+os_profile = "ipados-17.7.11-21H461"
+description = "Lenovo Xiaoxin Pad Pro 12.7 2023 (TB371FC) iPadOS 17.7.11 bring-up"
+
+# SM8250-AC (Cortex-A77/A55, ARMv8.2-A) has no FEAT_PAuth; iPadOS 17 uses 4 KiB CPU pages.
+[arch]
+page_size = 4096
+
+[components]
+# Start from the j716f minimal proven stack. Board-specific display/touch/button
+# components are added after their TB371FC hardware IDs are confirmed.
+include = [
+  "ArmDTPlatform",
+  "ArmCpu",
+  "SoftwareAES",
+  "RamBlock",
+  "GopFramebuffer",
+  "AppleKeyStoreState",
+  "XnuPrelink",
+  "DarwinBoot",
+  "AdrenoFirmware",
+  "AdrenoPM4",
+  "ArmSmmu4K",
+]
+
+[kernel]
+defconfig = "tb371fc_defconfig"
+config_fragments = ["arch:configs/common.config", "soc:configs/sm8250.config", "os:configs/ipados.config"]
+# iPadOS 17 prelink patches (security-init + sparse-index) applied via
+# device:patches/xnu/ipados17-series; the OS series' zzz-boot-progress.patch
+# assumes SM8550 sheng_pmgr_run and is not applicable to SM8250.
+patch_series = ["arch:patches/xnu/series", "soc:patches/xnu/series", "device:patches/xnu/ipados17-series", "device:patches/xnu/series"]
+# Explicit kernel-stage component recipes (the 5 components with build_stage=kernel).
+# AppleKeyStoreState needs a 21H461 compatibility macro VNODE_LOOKUP_NOFOLLOW_ANY
+# (see patches/apple-keystorestate-21h461.patch).
+# GopFramebuffer / AdrenoFirmware / AdrenoPM4 / ArmSmmu4K are embedded-stage kits
+# supplied by board archives in later bring-up stages; no board archive exists yet.
+archives = [
+  "build-corecrypto-14.py",
+  "build-corecrypto-14.py --namespace",
+  "component:ArmDTPlatform",
+  "component:ArmCpu",
+  "component:SoftwareAES",
+  "build-software-aes-bindings.py",
+  "build-mockfs-fixture.py",
+  "build-libpthread-kernel.py",
+  "prepare-storage-headers.py",
+  "component:AppleKeyStoreState",
+  "component:RamBlock",
+  "build-tb371fc-board-active.py",
+]
+
+[os_overrides."ipados-17.7.11-21H461".kernel.prelink]
+# Classic 21H461 static prelink via the official XnuPrelink component.
+# No !bundle.id exclusions yet: _tb371fc_excluded_metaclass_slot is not defined
+# in the stock XNU source, so excluded roots would break the first kernel link.
+tool = "kits/XnuPrelink/emit_prelink.py"
+roots = [
+  "com.apple.AppleFSCompression.AppleFSCompressionTypeZlib",
+  "com.apple.driver.AppleARMPlatform",
+  "com.apple.driver.AppleARMWatchdogTimer",
+  "com.apple.driver.AppleAudioClockLibs",
+  "com.apple.driver.AppleEffaceableStorage",
+  "com.apple.driver.AppleIISController",
+  "com.apple.driver.AppleM2ScalerCSCDriver",
+  "com.apple.driver.AppleMobileFileIntegrity",
+  "com.apple.driver.ApplePMGR",
+  "com.apple.driver.IODARTFamily",
+  "com.apple.filesystems.apfs",
+  "com.apple.iokit.CoreAnalyticsFamily",
+  "com.apple.iokit.IOAVFamily",
+  "com.apple.iokit.IOAudio2Family",
+  "com.apple.iokit.IOCECFamily",
+  "com.apple.iokit.IOCryptoAcceleratorFamily",
+  "com.apple.iokit.IOGPUFamily",
+  "com.apple.iokit.IOHDCPFamily",
+  "com.apple.iokit.IOMobileGraphicsFamily",
+  "com.apple.iokit.IOReportFamily",
+  "com.apple.iokit.IOSlowAdaptiveClockingFamily",
+  "com.apple.iokit.IOStorageFamily",
+  "com.apple.iokit.IOSurface",
+  "com.apple.kec.Libm",
+  "com.apple.kec.corecrypto",
+  "com.apple.kext.AppleMatch",
+  "com.apple.kext.CoreTrust",
+  "com.apple.security.AppleImage4",
+  "com.apple.security.sandbox",
+  "com.apple.iokit.IOHIDFamily",
+  "com.apple.iokit.IOHIDEventDriver",
+]
+
+[device_tree]
+source = "device:dts/tb371fc.dts"
+include_dirs = ["soc:dts"]
+
+[firmware]
+# Companion UEFI repository: ../uefi-tb371fc (Platforms/Lenovo/tb371fcPkg, derived from uefi-j716f).
+# ABL reports `kernel: uefi`, `uefivarstore`, `uefisecapp_a/b`, `imagefv_a/b`,
+# so the Mu-Silicium UEFI route is expected to apply.
+config = "tb371fc"
+dsc = "Platforms/Lenovo/tb371fcPkg/tb371fc.dsc"
+fd = "Build/tb371fcPkg/{target}_CLANGPDB/FV/SILICIUM_UEFI.fd"
+packages = [
+  "{uefi}",
+  "{uefi}/Platforms/Lenovo",
+  "{uefi}/Common/Mu",
+  "{edk2}",
+  "{uefi}/Silicon/Qualcomm",
+  "{uefi}/Silicon/Silicium",
+  "{tree}/package",
+  "{tree}/drivers/DarwinBoot",
+]
+
+[firmware.defines]
+DEVICE_MODEL = "tb371fc"
+ENABLE_SECUREBOOT = 0
+
+[bootimg]
+# Measured from fastboot: boot_a / boot_b = 0x6000000 = 100663296 bytes (96 MiB).
+# from /dev/block/by-name: boot_a = /dev/block/sde11, boot_b = /dev/block/sde34,
+# dtbo_a = /dev/block/sde17, dtbo_b = /dev/block/sde40 (UFS LUN 4 / sde).
+# dtb = "kits/tb371fc/firmware/tb371fc-stock-base00-overlay01-normalized.dtb"
+max_image_bytes = 100663296
+
+[bootimg.image]
+# Conservative Android boot header v0 (pagesize 4096), matching j716f's SM8250 ABL.
+# header v4 / uefi-chunks is only used after the ABL accepts it on hardware.
+header_version = 0
+pagesize = 4096
+
+[userdata]
+# From ZUI 15.0.154 stock gpt_main0.bin (LUN 0 / sda, 4096-byte sectors) +
+# fastboot partition-size:userdata = 0x1A1DDD3000 = 112170184704 bytes (27385299 sectors).
+# Cross-checked: super=3145728 sectors (12 GiB), recovery_a=25600 sectors (100 MiB)
+# match fastboot exactly; last_lba = 30693370 also matches the j716f baseline.
+first_lba = 3308072
+last_lba = 30693370
+lba_bytes = 4096
+
+[payload]
+volume = "TB371FCENTRY"
+size_mib = 80
+loader = "firmware"
+title = "TB371FC iPadOS 17 (Desktop)"
+# Conservative initial boot arguments; board-specific flags are added after bring-up.
+kernel_args = ["serial=3", "aks=1", "aks-sls=3"]
+timeout = 1
+boot_menu_theme = "oc-like"
+# From profiles/os/ipados-17.7.11-21H461/profile.toml [payload] trust_cache_sha256.
+trust_cache_sha256 = [
+  "7416ca4f8377146626bb284e2133c76bee6cb4e3ee0af5d648b186235a7323a7",
+  "8900d6a93d7a59ce1a872a5c081e559f4240a218f97e12d44d22dda46644d68f",
+]
+
+[payload.adt]
+# From BuildManifest.plist BuildIdentities[*].ApChipID = 0x8011 (iPad7,1..7,4).
+chip_id = "8011"
+unique_chip_id = "required"
+psci_method = "smc"
+packed_data_ramdisk = true
+# From profiles/os/ipados-17.7.11-21H461/profile.toml [root] os_volume_uuid
+# (and cross-checked with j716f's board.toml root_match_volume_uuid).
+root_match_volume_uuid = "04769D26-2CA0-4825-B443-E2E5F88300F2"
+# Contiguous XNU RAM window from the companion UEFI memory map: REQUIRED_
+owned_memory_size = 0
+
+[adt.defaults.u32]
+sleep-disabled = 1
+vmm-present = 1
+
+[adt.chosen.u32]
+kernel-ctrr-to-be-enabled = 0
+
+[ipsw]
+# Official Apple CDN URL pinned by UniXNU's ipados-17.7.11-21H461 profile (arm64, iPad7,1..7,4).
+# sha256 from Apple CDN x-amz-meta-digest-sha256; downloaded outside the repository.
+url = "https://updates.cdn-apple.com/2025SpringFCS/fullrestores/122-77166/DCA6CFE8-90E9-4B92-880D-3DE171798E40/iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw"
+sha256 = "c84ad24b6981a859eec499b1802be9ac593acfd3dc0a185a76d06e4d767a1451"
+bytes = 6835124840
+
+[package]
+unixnu = "../UniXNU"
+boot_partition_bytes = 100663296
+
+[root]
+# From profiles/os/ipados-17.7.11-21H461/profile.toml [root] os_volume_uuid.
+# Needed by kernel.py xnu_env() -> XNU_OWNER_ROOT_VOLUME_UUID for the owner boot manifest.
+os_volume_uuid = "04769D26-2CA0-4825-B443-E2E5F88300F2"
+
+[package.defconfig]
+"ipados-17.7.11-21H461" = "tb371fc_defconfig"

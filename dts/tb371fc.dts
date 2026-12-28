@@ -1,0 +1,66 @@
+/dts-v1/;
+/include/ "sm8250.dtsi"
+
+/ {
+    model = "Lenovo Xiaoxin Pad Pro 12.7 2023 TB371FC";
+    compatible = "lenovo,tb371fc", "qcom,sm8250";
+
+    // Stock ZUI 15.0.154 DTB0 + DTBO1 findings (see docs/hardware-baseline.md).
+    // QCA6390 converged WLAN + Bluetooth (qcom,cnss-qca6390@b0000000).
+    wlan {
+        compatible = "qcom,qca6390";
+        unixnu,adt-name = "wlan";
+        status = "okay";
+    };
+
+    bluetooth {
+        device_type = "bluetooth";
+        compatible = "qcom,qca6390-bt";
+        unixnu,adt-name = "bluetooth";
+        transport-encoding = <1>;
+        transport-speed = <3200000>;
+        status = "okay";
+    };
+
+    // Novatek NVT-ts-spi touch controller (DTBO /fragment@70/__overlay__/novatek@0).
+    // Verified board facts from legacy package/Tb371fcTouch/Tb371fcTouchBoard.h:
+    //   SPI SE14 / QUP wrapper 2: SE=0x00880000, QUP=0x008c0000, SMMU SID=0x63
+    //   GCC wrapper-2 S0 vote=0x52010, SPI max 9.6 MHz
+    //   TLMM base 0x0f000000: GPIO40-43 QUP14 SPI, RESET=56 (active low),
+    //   IRQ=68 (rising edge), PANEL_ID=82
+    // Panel: NT36532 DSC 3K video-mode DSI, BOE / Tianma variants, 24 bpp.
+    // Buttons (legacy package/Tb371fcButtons/Tb371fcButtonsCore.h):
+    //   PM8150 PON PPID=0x008 (power / vol-down), GPIO PPID=0x0c5 (vol-up active low),
+    //   RT_STS=0x10; HID consumer report2 power=2, volup=4, voldown=8.
+    // Battery/charger: PM8150B SPMI arg 2 + qcom,qpnp-smb5 (device_type = "battery").
+
+    // CANDIDATE single contiguous DRAM range for ADT handoff, taken from the
+    // physical TB371FC first-light safe XNU window 0xc0000000..0xe8000000
+    // (640 MiB, ends below reserved 0xea000000). Re-verify at UEFI bring-up.
+    memory@c0000000 {
+        device_type = "memory";
+        reg = <0x0 0xc0000000 0x0 0x28000000>;
+        status = "okay";
+    };
+
+    reserved-memory {
+        #address-cells = <2>;
+        #size-cells = <2>;
+        ranges;
+
+        // Exact stock reservation: boot_log_region@0 = 0xb0000000, 512 KiB, no-map.
+        // Matches the j716f baseline.
+        boot_log: boot-log@b0000000 {
+            reg = <0x0 0xb0000000 0x0 0x00080000>;
+            no-map;
+        };
+        // cont_splash_region@9c000000 = 0x2300000 (35 MiB)
+        // hyp_region@80000000 = 0x600000
+        // pil_* / cdsp_secure_heap / adsp_region: see stock DTB0 inventory.
+    };
+};
+
+// This is an XNU hardware-description draft, not the Android boot image FDT.
+// The exact memory bank, UEFI/ABL reservations, display panel timing, GENI SPI
+// instance for touch, PM8150 button GPIOs and battery/charger binding still
+// need to be matched against the runtime FDT (DTB0 + selected DTBO1).

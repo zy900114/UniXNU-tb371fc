@@ -1,0 +1,7 @@
+# iPadOS 17.7.11 / 21H461 selection reviewed against UniXNU main and
+# Denis0x00/UniXNU-j716f (same SM8250 family).
+# Keep both required upstream prelink patches in their original order.
+# zzz-boot-progress.patch assumes sheng_pmgr_run in bsd_init.c and embeds an
+# SM8550 watchdog policy; CONFIG_XNU_BOOT_PROGRESS is disabled on this board.
+component:XnuPrelink/patches/xnu-10063.141.1-security-init.patch
+component:XnuPrelink/patches/xnu-10063.141.1-sparse-index.patch

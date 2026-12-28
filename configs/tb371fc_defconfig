@@ -1,0 +1,39 @@
+# TB371FC / SM8250 / arm64 / iPadOS 17.7.11 (21H461)
+# Skeleton derived from Denis0x00/UniXNU-j716f's defconfig. Hardware values
+# (Data volume UUID, board archives, touch/display flags) are NOT verified on TB371FC.
+
+CONFIG_XNU_SOURCE_CORECRYPTO14=y
+CONFIG_XNU_SOURCE_PTHREAD=y
+CONFIG_XNU_ARM_DT_PLATFORM=y
+CONFIG_XNU_ARMCPU=y
+CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
+# CONFIG_XNU_ARMVIRT_PLATFORM is not set
+# CONFIG_XNU_NATIVE_UFS is not set
+# CONFIG_XNU_NATIVE_ADRENO is not set
+# Native legacy GOP display archive is deferred until the TB371FC board archive is written.
+# CONFIG_XNU_NATIVE_LEGACY_DISPLAY is not set
+# CONFIG_XNU_NATIVE_MOBILE_DISPLAY is not set
+# CONFIG_XNU_BOOT_PROGRESS is not set
+# CONFIG_XNU_SHENG_PMGR is not set
+
+# Source-built storage + NativeRamBlock (board archive to be written)
+CONFIG_XNU_SOURCE_STORAGE=y
+CONFIG_XNU_NATIVE_RAM_BLOCK=y
+CONFIG_XNU_OWNER_ROOT_AUDIT=y
+CONFIG_XNU_OWNER_ROOT_TRUST=y
+CONFIG_XNU_OWNER_CACHE_MOUNT=y
+CONFIG_XNU_OWNER_CACHE_STARTUP=y
+CONFIG_XNU_OWNER_BOOT_MANIFEST=y
+CONFIG_XNU_OWNER_UNION_SYSTEMOS=y
+# Data seed requires macOS hdiutil/APFS; deferred until a macOS runner generates it.
+# CONFIG_XNU_OWNER_DATA_MOUNT is not set
+CONFIG_XNU_NATIVE_RAM_BLOCK=y
+# Temporary RAM Data volume UUID inherited from the j716f SM8250 baseline so the
+# kernel compiles; replace with the actual TB371FC Data seed UUID at bring-up.
+CONFIG_XNU_OWNER_DATA_VOLUME_UUID="E146D844-B009-41DE-900A-8E49DCFEBA81"
+
+CONFIG_XNU_DT_PANIC_REGION=y
+
+# REQUIRED: board-specific consolidated storage/display/keystore archive path
+# Temporary board linking bridge until real display/power/storage archives exist.
+CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/tb371fc-board-active/libTb371fcBoardBringup.a"

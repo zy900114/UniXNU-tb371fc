@@ -1,0 +1,19 @@
+# Local build inputs for TB371FC — copy to ../UniXNU/unixnu.local.toml.
+# Relative paths start at the directory of unixnu.local.toml (the UniXNU checkout).
+# REQUIRED entries must be filled from hardware bring-up / macOS runner outputs.
+[build]
+device = "../UniXNU-tb371fc"
+uefi = "../uefi-tb371fc"
+# Normalized runtime DTB0 + DTBO1 (see proprietary-files.txt): REQUIRED_
+dtb = "/path/to/tb371fc-stock-base00-overlay01-normalized.dtb"
+# From ipsw-inputs/kernelcache.release.ipad7 (or ipsw/21H461/kernelcache.decompressed).
+kernelcache = "../UniXNU-tb371fc/ipsw-inputs/kernelcache.decompressed"
+trust_cache = "/path/to/trustcache.bundle"
+data_ramdisk = "/path/to/data-seed.dbr"
+unique_chip_id = "00000001"
+ipsw = "/vol2/1000/下载/iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw"
+gpu_backend = "native"
+jobs = 8
+target = "DEBUG"
+# boot_menu_theme = "oc-like"
+kernel_args = ["-v", "serial=3", "aks=1", "aks-sls=3"]

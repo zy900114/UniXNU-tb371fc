@@ -40,25 +40,26 @@
 **注意：j716f 与 tb371fc 是两块不同的板子。** 屏幕、触摸、按键、内存映射、DTB/DTBO 都不同，
 绝不能把 j716f 的镜像或硬件数值直接套到 TB371FC 上。
 
-## 3. 当前已确认的硬件基线
+## 3. 官方构建链当前进度（GitHub Actions `macos-26` 全流程通过）
 
-## 3. 官方构建链当前进度（Debian 主机实测）
-
-已在 Debian 13 上用官方 Linux XNU 工具链（`/opt/unixnu-linux`，由主人提供的 llvm-project 源码编译）
-跑通以下全部步骤：
+已跑通官方 `./unixnu release` 全部步骤（GitHub Actions run #52444987416，`os=17` / 4k / native）：
 
 | 步骤 | 结果 |
 | --- | --- |
-| `./unixnu status` / `defconfig` / `tree` / `fetch` | ✅ `EXIT=0`（11 个官方组件 + Apple OSS 参考源码全部就位） |
-| `./unixnu kernel` | ✅ **`EXIT=0`**，预链接内核 `kernel/kernel.macho`（SHA-256 `d9d61997...`） |
-| `./unixnu build package` | ✅ `EXIT=0`，EFI 包 `UniXNUPkg` 编译完成 |
-| `./unixnu payload` | ✅ `EXIT=0`，`payload/payload.img`（80 MiB） |
-| `./unixnu firmware` / `bootimg` | ⏳ 卡在 Mu-Silicium UEFI 检出（`--uefi DIR` / `SILICIUM_UEFI.fd`） |
+| `kernel` | ✅ `kernel.macho` 52,031,488 B，SHA-256 `3e44a1668808e6fd08cfad991dd3eacb4dc844f1940d114dfa057851dde11438` |
+| `package` | ✅ EDK2 `UniXNUPkg` 编译完成 |
+| `payload` | ✅ `payload.img` 83,886,080 B，SHA-256 `1d028022f80c39f52b9717002313f1b3f2508647301384299de9e0012c773e51` |
+| `firmware` | ✅ `SILICIUM_UEFI.fd`（Mu-Silicium/Mu basecore 全量构建） |
+| `bootimg` | ✅ **`boot.img` 84,258,816 B**，SHA-256 `93f8c51a9daeb4c96c01060c2fbed8e2dbe05c186efa5db816f53720276b2a9e` |
 
-为打通链接，当前 `configs/tb371fc_defconfig` 临时关闭了 `CONFIG_XNU_NATIVE_LEGACY_DISPLAY`
-和 `CONFIG_XNU_OWNER_DATA_MOUNT`（均需板级 archive / macOS Data seed），并由
-`package/board/Tb371fcBoardStubs.c` + `scripts/build-tb371fc-board-active.py` 提供
-10 个链接桥接符号。**该内核可编译链接，但不可刷机、不可启动**。
+Debian 13 本地也用官方 Linux XNU 工具链（`/opt/unixnu-linux`）验证过 `kernel`、`build package`、`payload` 三步。
+
+**注意：这个 `boot.img` 还不能刷机/开机。** 当前 `configs/tb371fc_defconfig` 临时关闭了
+`CONFIG_XNU_NATIVE_LEGACY_DISPLAY` 和 `CONFIG_XNU_OWNER_DATA_MOUNT`（均需板级 archive /
+macOS Data seed），并由 `package/board/Tb371fcBoardStubs.c` +
+`scripts/build-tb371fc-board-active.py` 提供 12 个链接桥接符号；内存窗口与 UEFI FD 基址仍是候选值。
+
+## 4. 当前已确认的硬件基线
 
 完整记录见 [hardware-baseline.md](docs/hardware-baseline.md) 与 [porting.toml](porting.toml)：
 
@@ -71,15 +72,14 @@
 
 仍缺的输入（详见 [hardware-baseline.md](docs/hardware-baseline.md) 与 [porting-plan.md](docs/porting-plan.md)）：
 
-1. **Mu-Silicium UEFI 固件**：`uefi-tb371fc` 公共层检出与 `SILICIUM_UEFI.fd` 编译，之后 `./unixnu bootimg` 才能打包 `boot.img`；
-2. **板级显示与存储 archive**：替换 `Tb371fcBoardStubs.c` 的 10 个临时桥接符号，重新打开 `CONFIG_XNU_NATIVE_LEGACY_DISPLAY` 与 `CONFIG_XNU_OWNER_DATA_MOUNT`；
-3. **macOS Data seed**：由 macOS runner 生成，并回填 `CONFIG_XNU_OWNER_DATA_VOLUME_UUID`；
-4. 真机运行时内存 bank 与 UEFI/ABL 保留区 → 回填 `owned_memory_size`、`dts/tb371fc.dts` 与 `uefi-tb371fc` 的 `MemoryMapLib.c`；
-5. WLAN / 蓝牙主固件与归一化 DTB0+DTBO1 的 SHA-256。
+1. **板级显示与存储 archive**：替换 `Tb371fcBoardStubs.c` 的 12 个临时桥接符号，重新打开 `CONFIG_XNU_NATIVE_LEGACY_DISPLAY` 与 `CONFIG_XNU_OWNER_DATA_MOUNT`；
+2. **macOS Data seed**：由 macOS runner 生成，并回填 `CONFIG_XNU_OWNER_DATA_VOLUME_UUID`；
+3. 真机运行时内存 bank 与 UEFI/ABL 保留区 → 回填 `owned_memory_size`、`dts/tb371fc.dts` 与 `uefi-tb371fc` 的 `MemoryMapLib.c`；
+4. WLAN / 蓝牙主固件与归一化 DTB0+DTBO1 的 SHA-256。
 
 详细的旧仓库组件映射、真实寄存器/GPIO 参数与文件级迁移顺序见 [porting-plan.md](docs/porting-plan.md)。
 
-## 4. 官方构建顺序（Debian 已跑通前 4 步）
+## 5. 官方构建顺序（GitHub Actions 已全部跑通）
 
 ```sh
 # 在 UniXNU 主仓库目录下，DEVICE_DIR 指向本仓库
@@ -92,11 +92,11 @@
 ./unixnu kernel -D ../UniXNU-tb371fc            # ✅ 产出 kernel.macho
 ./unixnu build package -D ../UniXNU-tb371fc     # ✅ 产出 UniXNUPkg
 ./unixnu payload --unique-chip-id 00000001 -D ../UniXNU-tb371fc  # ✅ 产出 payload.img
-./unixnu firmware -D ../UniXNU-tb371fc --uefi ../uefi-tb371fc    # ⏳ 待 Mu-Silicium 公共层
-./unixnu bootimg --unique-chip-id 00000001 -D ../UniXNU-tb371fc  # ⏳ 待 SILICIUM_UEFI.fd
+./unixnu firmware -D ../UniXNU-tb371fc --uefi ../uefi-tb371fc    # ✅ 产出 SILICIUM_UEFI.fd
+./unixnu bootimg --unique-chip-id 00000001 -D ../UniXNU-tb371fc  # ✅ 产出 boot.img
 ```
 
-## 5. 风险提示
+## 6. 风险提示
 
 - 国行 TB371FC 解锁后基本无法回锁；解锁已清空数据，后续刷写仍可能变砖。
 - 先备好 ZUI 官方线刷包与 9008 救砖方案再动分区。

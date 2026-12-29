@@ -142,3 +142,19 @@
 - Debian `./unixnu kernel` **`KERNEL_EXIT=0`**；kernel.macho sha256
   `d42a465b0bbf68190cb378174b683aeba8fd046dd68c85a0e94a6086fd59f4d5`。
 - 仍剩 5 个电源/休眠存根；`tb371fc_rtc_on_store_ready` 是空钩子；真机未验证。
+
+### 2026-12-29 电源钩子修正 + 桥接存根清空（Debian 实测）
+
+- 发现此前 `Tb371fcBoardStubs.c` 里的 `arm64_platform_sleep_hook` /
+  `arm64_platform_idle_enter_hook` / `arm64_platform_idle_resume_hook` 被定义成**函数**，
+  而 ArmCpu 声明的是**函数指针变量**（weak_import），`sheng_system_sleeping` 应是
+  `volatile uint32_t` 变量、`sheng_sched_has_active_gpu_render` 才是函数。类型不对在真机上会出事。
+- `arm64_platform_sleep_hook` 原来在 storage 的 `r41/R41Entry.cpp` 已有 weak 变量定义，不再重复；
+  其余 4 个新文件 `package/power/Tb371fcPowerHooks.c` 按 ArmCpu 的正确类型定义为变量/函数，
+  由 `scripts/build-tb371fc-power.py` 编成 `build/tb371fc-power/libTb371fcPower.a`。
+- `native_legacy_panel_off` 按 ArmCpu 的 `volatile uint32_t` 用法改成变量（display hooks）。
+- `Tb371fcBoardStubs.c` 里的 5 个电源存根删除后**已无任何桥接符号**（文件仅保留为 AppleKeyStoreState 的
+  embedded-provider 入口）。board.toml 增加 `build-tb371fc-power.py`；defconfig 追加 power 归档的 force_load。
+- Debian `./unixnu kernel` **`KERNEL_EXIT=0`**；kernel.macho sha256
+  `3a77a34a298f898b90b687b9b3e052f07e0ef789a24f68df81d99e16384f0d03`。
+- 代码层面板级归档已接齐；**仍未真机验证**（内存映射/UEFI/Data seed 仍是候选值）。

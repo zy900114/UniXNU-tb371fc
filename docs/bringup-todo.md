@@ -95,3 +95,17 @@
 - 解法（照 j716f）：从本机 kernelcache 的 vtable 取槽地址，生成 `original-bindings.S`
   （`.globl name; .set name, VA`），汇编后一起链接。**尚未实现这一步**；还需处理
   `__GLOBAL__sub_I_NativeLegacyDisplay.cpp` 是局部符号的问题（编译后把 nlist 的 N_EXT 置位即可）。
+
+### 2026-12-29 显示归档完整链接成功（Debian 实测）
+
+- `original-bindings.S` 已生成：180 个 vtable 槽 + `__ZTV` + `gMetaClass` + `C2`/`D2`
+  （后三者的地址来自 ADRP/ADD 引用与 prologue 扫描）；`__GLOBAL__sub_I_NativeLegacyDisplay.cpp`
+  编译后把 nlist 的 N_EXT 置位，`DisplayLifecycle.cpp` 可以引用它。
+- `native_legacy_vsync_notify` = `0xfffffff006796720`、`native_legacy_set_refresh_properties`
+  = `0xfffffff00679ebb8`（两者的 prologue + 后续指令签名在本 kernelcache 中唯一匹配）。
+- `Tb371fcLegacyHooks.cpp` 补了：`native_legacy_display_probe` / `native_legacy_display_late_probe`、
+  `native_gpu_probe`（空实现）、以及 `native_legacy_surface_*` 七个 IOSurface 字段读取函数
+  （偏移 48/88/96/104/128/144/152，与 21H461 的 IOSurface 布局一致）。
+- `./unixnu kernel` 在 Debian 实测 **`KERNEL_EXIT=0`**；kernel.macho sha256
+  `cc7666cc4e698b3a3f3290499c559a1c58db797d385184ff4cfbf0dd3ad76740`。
+- 这仍然是**构建成功**，不是显示可用：显示/设备树/内存映射都还没在真机验证。

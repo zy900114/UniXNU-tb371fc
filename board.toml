@@ -147,15 +147,18 @@ dtb = "../device-tree/hardware.dtb"
 max_image_bytes = 100663296
 
 [bootimg.image]
-# Conservative Android boot header v0 (pagesize 4096), matching j716f's SM8250 ABL.
-# header v4 / uefi-chunks is only used after the ABL accepts it on hardware.
-# kernel_compression=none: ABL test 2026-12-29 — gzip BootShim+FD produced a
-# completely black screen on TB371FC (16 s then back to fastboot), so try the
-# uncompressed convention the code comment keeps for a vendor ABL that
-# mishandles a compressed stream.
-kernel_compression = "none"
-header_version = 0
-pagesize = 4096
+# Hardware-proven on TB371FC (2026-12-29): xiuyityer's V135 working boot.img used
+# android boot v1 / pagesize 2048 / base 0x10000000 with kernel_offset 0. That
+# reached the UniXNU UEFI menu and DarwinBoot on this tablet; v0/4096/base 0
+# was black screen + fastboot. Keep gzip + stock-style DTB appended.
+base = 0x10000000
+kernel_offset = 0
+ramdisk_offset = 0x1000000
+tags_offset = 0
+header_version = 1
+pagesize = 2048
+os_version = "11.0.0"
+os_patch_level = "2024-02"
 
 [userdata]
 # From ZUI 15.0.154 stock gpt_main0.bin (LUN 0 / sda, 4096-byte sectors) +
@@ -190,8 +193,12 @@ packed_data_ramdisk = true
 # From profiles/os/ipados-17.7.11-21H461/profile.toml [root] os_volume_uuid
 # (and cross-checked with j716f's board.toml root_match_volume_uuid).
 root_match_volume_uuid = "04769D26-2CA0-4825-B443-E2E5F88300F2"
-# Contiguous XNU RAM window from the companion UEFI memory map: REQUIRED_
-owned_memory_size = 0
+# Contiguous XNU RAM window from the companion UEFI memory map (j716f-proven):
+# 4.50 GiB (4608 MiB) inside merged High RAM (0xD0000000..0x1F8000000, 4736 MiB),
+# 128 MiB headroom. Without this DarwinBoot defaults to a 256 MiB window and the
+# iPadOS 17 kernel hangs in early VM init (2026-12-29 hardware test).
+owned_memory_size = 0x120000000
+owned_memory_outside_ranges = 8
 
 [adt.defaults.u32]
 sleep-disabled = 1

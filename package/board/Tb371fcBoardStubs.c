@@ -24,12 +24,8 @@ int sheng_sched_has_active_gpu_render(void) { return 0; }
 
 // Legacy display hooks now live in package/display/Tb371fcLegacyHooks.cpp.
 
-// Owner root / RamBlock / GPU addon bridge
-void native_ram_block_gpu_addon(void) {}
-void native_ram_block_volume_seed(void) {}
-int native_verified_block_root_authorized(void) { return 0; }
-void native_verified_block_manifest_sha384(void) {}
-void native_verified_block_volume_device(void) {}
+// Storage / VerifiedRoot bridging symbols now come from
+// build-tb371fc-storage-active.py (libTb371fcStorageBringup.a).
 
 #ifdef __cplusplus
 }

@@ -170,3 +170,13 @@
   - `High RAM` `0xD0000000` + `0x130000000` —— **从 `0xD0000000` 起与 `FD Guard` 重叠到 `0xE0000000`**
 - 未改动 UEFI 内存表：需要真机或与 first-light 方式一致的测量值才能定稿；下一步是先消除这块重叠、
   并把 `0xea000000` 以上的保留区 / `0x1f9000000` RAM log 明确标注（候选值，标注来源）。
+
+### 2026-12-29 第 4 轮：GPU 归档摸底
+
+- `package/gpu`（59 文件）的 README 说明 `ShengGmu.h` 应由 Format 2 组件层提供；
+  但当前构建树（`kits/AdrenoFirmware`、`kits/AdrenoPM4`、`kits/ArmSmmu4K`）里**没有 `ShengGmu.h`**，
+  j716f 仓库里也没有这个名字的文件。
+- 引用链：`NativeAdrenoGmuConfig.h` → `ShengGmu.h`、`NativeAdrenoGmuPlatform.h` → `ShengGmu.h`、
+  `A650Gmu.h` → `ShengGmu.h`。
+- 结论：GPU 归档还缺这个头（或它在新版 UniXNU 里的替代物），这轮未开始编译 GPU；
+  下一步先去 UniXNU 主仓/其他 SM8250 端口找 `ShengGmu.h` 的真实来源。

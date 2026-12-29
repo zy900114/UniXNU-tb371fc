@@ -40,24 +40,29 @@
 **注意：j716f 与 tb371fc 是两块不同的板子。** 屏幕、触摸、按键、内存映射、DTB/DTBO 都不同，
 绝不能把 j716f 的镜像或硬件数值直接套到 TB371FC 上。
 
-## 3. 官方构建链当前进度（GitHub Actions `macos-26` 全流程通过）
+## 3. 官方构建链当前进度
 
-已跑通官方 `./unixnu release` 全部步骤（GitHub Actions run #52444987416，`os=17` / 4k / native）：
+官方 `./unixnu release`（`os=17` / 4k / native）已在 GitHub Actions `macos-26` 跑通：
+最后一次完整成功是 **run #52460294889**（当时只有显示归档接入），产出：
 
 | 步骤 | 结果 |
 | --- | --- |
-| `kernel` | ✅ `kernel.macho` 52,031,488 B，SHA-256 `3e44a1668808e6fd08cfad991dd3eacb4dc844f1940d114dfa057851dde11438` |
+| `kernel` | ✅ `kernel.macho` 52,031,488 B（`2eb6ec72…`） |
 | `package` | ✅ EDK2 `UniXNUPkg` 编译完成 |
-| `payload` | ✅ `payload.img` 83,886,080 B，SHA-256 `1d028022f80c39f52b9717002313f1b3f2508647301384299de9e0012c773e51` |
+| `payload` | ✅ `payload.img` 83,886,080 B（`43841dde…`） |
 | `firmware` | ✅ `SILICIUM_UEFI.fd`（Mu-Silicium/Mu basecore 全量构建） |
-| `bootimg` | ✅ **`boot.img` 84,258,816 B**，SHA-256 `93f8c51a9daeb4c96c01060c2fbed8e2dbe05c186efa5db816f53720276b2a9e` |
+| `bootimg` | ✅ **`boot.img` 84,258,816 B**，SHA-256 `a936ce6237db0c4e3c06dc7623f78eca79e2ce522be89f03c365c25e51459386` |
 
-Debian 13 本地也用官方 Linux XNU 工具链（`/opt/unixnu-linux`）验证过 `kernel`、`build package`、`payload` 三步。
+**板级归档（显示、输入、存储、电源）已全部接入**，`configs/tb371fc_defconfig` 已把
+`CONFIG_XNU_NATIVE_LEGACY_DISPLAY=y` 打开；`package/board/Tb371fcBoardStubs.c` 里的桥接存根
+已清空（该文件仅保留为 AppleKeyStoreState 的 embedded-provider 入口）。四块归档在 Debian 13
+本地用官方 Linux XNU 工具链验证过：`./unixnu kernel` → `KERNEL_EXIT=0`，kernel.macho
+`3a77a34a298f898b90b687b9b3e052f07e0ef789a24f68df81d99e16384f0d03`。
+包含输入、存储、电源归档的云端验证是 run #52465383158（结果以 Actions 页为准）。
 
-**注意：这个 `boot.img` 还不能刷机/开机。** 当前 `configs/tb371fc_defconfig` 临时关闭了
-`CONFIG_XNU_NATIVE_LEGACY_DISPLAY` 和 `CONFIG_XNU_OWNER_DATA_MOUNT`（均需板级 archive /
-macOS Data seed），并由 `package/board/Tb371fcBoardStubs.c` +
-`scripts/build-tb371fc-board-active.py` 提供 12 个链接桥接符号；内存窗口与 UEFI FD 基址仍是候选值。
+**注意：这些 `boot.img` 还不能刷机/开机。** `CONFIG_XNU_OWNER_DATA_MOUNT` 仍关闭（需 macOS
+Data seed），内存窗口与 UEFI FD 基址仍是候选值，GPU 归档未接入（SM8250 上游缺 GPU kit），
+且还没有任何真机验证。
 
 ## 4. 当前已确认的硬件基线
 
@@ -70,12 +75,13 @@ macOS Data seed），并由 `package/board/Tb371fcBoardStubs.c` +
 - **IPSW**：官方 CDN 直链与 SHA-256 已写入 `board.toml`；`chip_id = "8011"`、`kernelcache.release.ipad7` 与三个 trustcache 已按需提取到 `ipsw-inputs/`。
 - **UEFI**：[uefi-tb371fc](../uefi-tb371fc) 的 `tb371fcPkg` 骨架已从 `uefi-j716f` 派生（66 个文件，引用校验 0 缺失）。
 
-仍缺的输入（详见 [hardware-baseline.md](docs/hardware-baseline.md) 与 [porting-plan.md](docs/porting-plan.md)）：
+仍缺的输入/后续（详见 [hardware-baseline.md](docs/hardware-baseline.md) 与 [docs/bringup-todo.md](docs/bringup-todo.md)）：
 
-1. **板级显示与存储 archive**：替换 `Tb371fcBoardStubs.c` 的 12 个临时桥接符号，重新打开 `CONFIG_XNU_NATIVE_LEGACY_DISPLAY` 与 `CONFIG_XNU_OWNER_DATA_MOUNT`；
-2. **macOS Data seed**：由 macOS runner 生成，并回填 `CONFIG_XNU_OWNER_DATA_VOLUME_UUID`；
-3. 真机运行时内存 bank 与 UEFI/ABL 保留区 → 回填 `owned_memory_size`、`dts/tb371fc.dts` 与 `uefi-tb371fc` 的 `MemoryMapLib.c`；
-4. WLAN / 蓝牙主固件与归一化 DTB0+DTBO1 的 SHA-256。
+1. **macOS Data seed**：由 macOS runner 生成，并回填 `CONFIG_XNU_OWNER_DATA_VOLUME_UUID`、打开 `CONFIG_XNU_OWNER_DATA_MOUNT`；
+2. 真机运行时内存 bank 与 UEFI/ABL 保留区 → 回填 `owned_memory_size`、`dts/tb371fc.dts` 与 `uefi-tb371fc` 的 `MemoryMapLib.c`（目前内存表与 j716f 原版只差 High RAM 大小）；
+3. **GPU 归档**：SM8250 上游缺 GPU kit（`ShengGmu.h` 等），暂未接入；
+4. WLAN / 蓝牙主固件与归一化 DTB0+DTBO1 的 SHA-256；
+5. **真机首次点亮**：见 [docs/first-light-test-plan.md](docs/first-light-test-plan.md)（不写分区优先）。
 
 详细的旧仓库组件映射、真实寄存器/GPIO 参数与文件级迁移顺序见 [porting-plan.md](docs/porting-plan.md)。
 

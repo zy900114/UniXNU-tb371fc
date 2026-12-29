@@ -158,3 +158,15 @@
 - Debian `./unixnu kernel` **`KERNEL_EXIT=0`**；kernel.macho sha256
   `3a77a34a298f898b90b687b9b3e052f07e0ef789a24f68df81d99e16384f0d03`。
 - 代码层面板级归档已接齐；**仍未真机验证**（内存映射/UEFI/Data seed 仍是候选值）。
+
+### 2026-12-29 第 3 轮：UEFI 内存映射与 first-light 契约对照（仅分析，未改 UEFI）
+
+- cyjin first-light 契约（`/tmp/cy_first_light.md`）：XNU RAM 窗口 `0xc0000000`–`0xe8000000`（640 MiB），
+  止于 `0xea000000` 以下；RAM log 在 `0x1f9000000` 256 KiB（Linux `persistent_ram` 格式，重启会丢失）。
+- 我们 `dts/tb371fc.dts` 的 memory 节点已是 `0xc0000000` / `0x28000000`（640 MiB），与契约一致；
+  `uefi-tb371fc` 的 `MemoryMapLib.c` 仍是 j716f 派生的候选表，**存在重叠**：
+  - `DXE Heap` `0xC0000000` + `0x0E000000`（到 `0xCE000000`）
+  - `UEFI FD` `0xCE000000` + `0x700000`、`FD Guard` `0xCE700000` + `0x1900000`（到 `0xE0000000`）
+  - `High RAM` `0xD0000000` + `0x130000000` —— **从 `0xD0000000` 起与 `FD Guard` 重叠到 `0xE0000000`**
+- 未改动 UEFI 内存表：需要真机或与 first-light 方式一致的测量值才能定稿；下一步是先消除这块重叠、
+  并把 `0xea000000` 以上的保留区 / `0x1f9000000` RAM log 明确标注（候选值，标注来源）。

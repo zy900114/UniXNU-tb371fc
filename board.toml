@@ -175,8 +175,40 @@ size_mib = 80
 loader = "firmware"
 title = "TB371FC iPadOS 17 (Desktop)"
 # Conservative initial boot arguments; board-specific flags are added after bring-up.
-kernel_args = ["serial=3", "aks=1", "aks-sls=3"]
-timeout = 1
+# Board/driver switches read by package/ code (PE_parse_boot_argn) and the
+# generic early-boot set j716f uses on the same XNU. Without them the display,
+# touch and buttons drivers never start (2026-12-29 hardware: entry 1 hung).
+kernel_args = [
+  "serial=3",
+  "smp=1",
+  "armcpu-self-ipi=1",
+  "armcpu-edge=1",
+  "vm_compressor=4",
+  "-no_slto_panic",
+  "offline-legacy-register=1",
+  "offline-legacy-gop=1",
+  "offline-legacy-unit-scale=2",
+  "offline-legacy-pm=1",
+  "offline-legacy-validate=1",
+  "offline-legacy-transfer=1",
+  "offline-legacy-cpu-present=1",
+  "offline-legacy-phase=4",
+  "offline-key-events=1",
+  "offline-hid-input=1",
+  "offline-hid-home=1",
+  "touch-hid=1",
+  "sheng-touch-hid=1",
+  "tb371fc-touch=1",
+  "tb371fc-buttons=1",
+  "sheng-fb-gpu=1",
+  "sheng-vsync=90",
+  "sheng-vsync-fixed=1",
+  "lite=1",
+  "disable-watchdogd=1",
+  "aks=1",
+  "aks-sls=3",
+]
+timeout = 5
 boot_menu_theme = "oc-like"
 # From profiles/os/ipados-17.7.11-21H461/profile.toml [payload] trust_cache_sha256.
 trust_cache_sha256 = [

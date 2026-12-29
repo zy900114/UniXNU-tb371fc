@@ -43,22 +43,22 @@
 ## 3. 官方构建链当前进度
 
 官方 `./unixnu release`（`os=17` / 4k / native）已在 GitHub Actions `macos-26` 跑通：
-最后一次完整成功是 **run #52460294889**（当时只有显示归档接入），产出：
+最后一次完整成功是 **run #52465383158**（显示、输入、存储、电源四块归档齐全），产出：
 
 | 步骤 | 结果 |
 | --- | --- |
-| `kernel` | ✅ `kernel.macho` 52,031,488 B（`2eb6ec72…`） |
+| `kernel` | ✅ `kernel.macho` 52,031,488 B（`ce8389e8…`） |
 | `package` | ✅ EDK2 `UniXNUPkg` 编译完成 |
-| `payload` | ✅ `payload.img` 83,886,080 B（`43841dde…`） |
+| `payload` | ✅ `payload.img` 83,886,080 B（`f4cca2a4…`） |
 | `firmware` | ✅ `SILICIUM_UEFI.fd`（Mu-Silicium/Mu basecore 全量构建） |
-| `bootimg` | ✅ **`boot.img` 84,258,816 B**，SHA-256 `a936ce6237db0c4e3c06dc7623f78eca79e2ce522be89f03c365c25e51459386` |
+| `bootimg` | ✅ **`boot.img` 84,258,816 B**，SHA-256 `beb8d34c7960c385a22216a217dde357b8e84f631318bd48a421f297678fc02d` |
 
 **板级归档（显示、输入、存储、电源）已全部接入**，`configs/tb371fc_defconfig` 已把
 `CONFIG_XNU_NATIVE_LEGACY_DISPLAY=y` 打开；`package/board/Tb371fcBoardStubs.c` 里的桥接存根
 已清空（该文件仅保留为 AppleKeyStoreState 的 embedded-provider 入口）。四块归档在 Debian 13
 本地用官方 Linux XNU 工具链验证过：`./unixnu kernel` → `KERNEL_EXIT=0`，kernel.macho
 `3a77a34a298f898b90b687b9b3e052f07e0ef789a24f68df81d99e16384f0d03`。
-包含输入、存储、电源归档的云端验证是 run #52465383158（结果以 Actions 页为准）。
+该轮 run #52465383158 已成功完成（GitHub Actions 页可查）。
 
 **注意：这些 `boot.img` 还不能刷机/开机。** `CONFIG_XNU_OWNER_DATA_MOUNT` 仍关闭（需 macOS
 Data seed），内存窗口与 UEFI FD 基址仍是候选值，GPU 归档未接入（SM8250 上游缺 GPU kit），

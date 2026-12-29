@@ -149,6 +149,11 @@ max_image_bytes = 100663296
 [bootimg.image]
 # Conservative Android boot header v0 (pagesize 4096), matching j716f's SM8250 ABL.
 # header v4 / uefi-chunks is only used after the ABL accepts it on hardware.
+# kernel_compression=none: ABL test 2026-12-29 — gzip BootShim+FD produced a
+# completely black screen on TB371FC (16 s then back to fastboot), so try the
+# uncompressed convention the code comment keeps for a vendor ABL that
+# mishandles a compressed stream.
+kernel_compression = "none"
 header_version = 0
 pagesize = 4096
 

@@ -1,0 +1,52 @@
+# TB371FC 板级移植待办（12 个桥接存根 → 真实实现）
+
+当前 `kernel.macho` 用 `package/board/Tb371fcBoardStubs.c` 提供的 12 个空存根链接成功。
+本文件记录每个存根的**真实提供者**、对应源码位置与前置条件，作为下一步板级 archive 的工作清单。
+在全部替换前，该内核**不可启动**。
+
+## 前置：必须用本机 kernelcache 重新生成 ABI
+
+`docs/porting-plan.md` 记录：j716f 的 5 项 ABI 审计在本仓库 kernelcache（`iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw`）
+上**全部不匹配**。因此：
+
+- `OriginalLegacyFramebufferABI.h`（`package/display/NativeLegacyDisplay.cpp` include）
+- `OriginalHidDeviceABI.h`、USB XDCI/XHCI ABI 头（j716f 版本不可用）
+
+都要从本机 `ipsw-inputs/kernelcache.decompressed` 重新审计生成。已导出的
+`ipsw-inputs/prelink-kexts.json`（223 个 kext，含 `IOMobileGraphicsFamily`、`IOHIDFamily`、
+`AppleUSBXDCI` 的 load / kmod 地址）是审计输入；按 j716f `build-j716f-display-keystore.py`
+的 `audit_kernelcache()` / `write_abi_header()` 同类流程重新生成；PAC 半字交换规律见
+`docs/porting-plan.md` §3。
+
+## 存根清单
+
+| # | 符号 | 当前值 | 真实提供者（参考 j716f） | 本仓库源码 | 前置/备注 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `arm64_platform_idle_enter_hook` | 空 | XNU 平台休眠补丁（j716f `patches/xnu/j716f-platform-sleep.patch`） | `package/power/`、`socs/sm8250` 修补 | 需接 platform-sleep 补丁序列与 `package/power/Tb371fcPlatformPower.cpp` |
+| 2 | `arm64_platform_idle_resume_hook` | 空 | 同上 | 同上 | 同上 |
+| 3 | `arm64_platform_sleep_hook` | 空 | 同上 | 同上 | 同上 |
+| 4 | `sheng_system_sleeping` | `0` | `socs/sm8250` / 平台电源补丁 | `package/power/` | 与 1–3 同批 |
+| 5 | `sheng_sched_has_active_gpu_render` | `0` | 平台补丁（GPU 活跃判定） | `package/power/`、`package/gpu/` | 同上 |
+| 6 | `native_legacy_panel_off` | 空 | `GopFramebuffer` / `Legacy display`（`build-j716f-display-keystore.py`） | `package/display/` | 需 `OriginalLegacyFramebufferABI.h`；打开 `CONFIG_XNU_NATIVE_LEGACY_DISPLAY` |
+| 7 | `native_external_display_active` | `0` | 同上 | `package/display/` | 同上；ArmCpu `psciIdleEnter` 引用 |
+| 8 | `native_ram_block_gpu_addon` | 空 | `RamBlock`（`build-j716f-storage-active.py`） | `package/storage/` | 需 storage archive 与 GPU addon 接通 |
+| 9 | `native_ram_block_volume_seed` | 空 | 同上 | `package/storage/` | 需 Data seed（macOS 生成） |
+| 10 | `native_verified_block_root_authorized` | `0` | 同上 | `package/storage/`、`kits/VerifiedRoot` | root 校验链 |
+| 11 | `native_verified_block_manifest_sha384` | 空 | 同上 | `package/storage/` | root manifest |
+| 12 | `native_verified_block_volume_device` | 空 | 同上 | `package/storage/` | root volume device |
+
+## 建议顺序
+
+1. **显示 archive**：重新审计 `IOMobileFramebufferLegacy` ABI → 生成
+   `OriginalLegacyFramebufferABI.h` → 编译 `package/display` 为
+   `build/native-legacy-display/libNativeLegacyDisplay.late.a` → 打开
+   `CONFIG_XNU_NATIVE_LEGACY_DISPLAY` 并改写 `board.toml` 的 `embedded_components` /
+   `archives`（去掉 GopFramebuffer 的存根归属）。
+2. **存储 archive**：写 `build-tb371fc-storage-active.py`（参照 j716f），替换 #8–#12 与
+   `RamBlock` 存根；只有在 macOS 生成 Data seed 后，才打开 `CONFIG_XNU_OWNER_DATA_MOUNT`。
+3. **电源/休眠**：接 platform-sleep 补丁序列与 `package/power`，替换 #1–#5。
+4. **输入**：`package/input`（Novatek SPI 触摸、PM8150 按键）随板级 archive 一起编译。
+5. **GPU**：`package/gpu`（Adreno 650/ArmSmmu4K 等）在显示与存储之后接入。
+
+完成任意一步，都需要重新执行官方 `./unixnu kernel` 并在 GitHub Actions 上验证，再拿新
+`boot.img` 过真机（先 `fastboot boot`，不写分区）。

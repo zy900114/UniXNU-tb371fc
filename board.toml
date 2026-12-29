@@ -42,8 +42,9 @@ config_fragments = ["arch:configs/common.config", "soc:configs/sm8250.config", "
 # device:patches/xnu/ipados17-series; the OS series' zzz-boot-progress.patch
 # assumes SM8550 sheng_pmgr_run and is not applicable to SM8250.
 patch_series = ["arch:patches/xnu/series", "soc:patches/xnu/series", "device:patches/xnu/ipados17-series", "device:patches/xnu/series"]
-# Explicit kernel-stage component recipes (the 5 components with build_stage=kernel).
-# AppleKeyStoreState needs a 21H461 compatibility macro VNODE_LOOKUP_NOFOLLOW_ANY
+# Explicit kernel-stage component recipes. AppleKeyStoreState is embedded via
+# build-tb371fc-board-active.py because its upstream source uses
+# VNODE_LOOKUP_NOFOLLOW_ANY, which does not exist in 21H461's vnode.h
 # (see patches/apple-keystorestate-21h461.patch).
 # GopFramebuffer / AdrenoFirmware / AdrenoPM4 / ArmSmmu4K are embedded-stage kits
 # supplied by board archives in later bring-up stages; no board archive exists yet.
@@ -57,10 +58,13 @@ archives = [
   "build-mockfs-fixture.py",
   "build-libpthread-kernel.py",
   "prepare-storage-headers.py",
-  "component:AppleKeyStoreState",
   "component:RamBlock",
   "build-tb371fc-board-active.py",
 ]
+
+[os_overrides."ipados-17.7.11-21H461".kernel.embedded_components]
+AppleKeyStoreState = "build-tb371fc-board-active.py"
+GopFramebuffer = "build-tb371fc-board-active.py"
 
 [os_overrides."ipados-17.7.11-21H461".kernel.prelink]
 # Classic 21H461 static prelink via the official XnuPrelink component.

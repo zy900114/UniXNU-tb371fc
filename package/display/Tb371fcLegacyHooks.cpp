@@ -18,9 +18,7 @@ extern "C" void native_legacy_display_late_start(void);
 
 extern "C" {
 
-void native_legacy_panel_off(void)
-{
-}
+extern "C" volatile uint32_t native_legacy_panel_off = 0;
 
 int native_external_display_active(void)
 {

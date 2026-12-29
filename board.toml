@@ -58,7 +58,7 @@ archives = [
   "build-mockfs-fixture.py",
   "build-libpthread-kernel.py",
   "prepare-storage-headers.py",
-  "component:RamBlock",
+  "build-tb371fc-storage-active.py",
   "build-tb371fc-board-active.py",
   "build-tb371fc-display.py",
   "build-tb371fc-input.py",
@@ -67,6 +67,7 @@ archives = [
 [os_overrides."ipados-17.7.11-21H461".kernel.embedded_components]
 AppleKeyStoreState = "build-tb371fc-board-active.py"
 GopFramebuffer = "build-tb371fc-display.py"
+RamBlock = "build-tb371fc-storage-active.py"
 
 [os_overrides."ipados-17.7.11-21H461".kernel.prelink]
 # Classic 21H461 static prelink via the official XnuPrelink component.

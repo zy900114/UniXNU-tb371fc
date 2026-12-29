@@ -15,14 +15,12 @@
 extern "C" {
 #endif
 
-// ArmCpu / platform sleep hooks
-void arm64_platform_idle_enter_hook(void) {}
-void arm64_platform_idle_resume_hook(void) {}
-void arm64_platform_sleep_hook(void) {}
-int sheng_system_sleeping(void) { return 0; }
-int sheng_sched_has_active_gpu_render(void) { return 0; }
-
-// Legacy display hooks now live in package/display/Tb371fcLegacyHooks.cpp.
+// Platform power hooks now live in package/power/Tb371fcPowerHooks.c
+// (pointer variables, matching ArmCpu's weak_import declarations).
+// Legacy display hooks live in package/display/Tb371fcLegacyHooks.cpp.
+// Storage/VerifiedRoot symbols live in build-tb371fc-storage-active.py.
+// Nothing left in this bridging file; kept as the AppleKeyStoreState
+// embedded-component provider entry.
 
 // Storage / VerifiedRoot bridging symbols now come from
 // build-tb371fc-storage-active.py (libTb371fcStorageBringup.a).

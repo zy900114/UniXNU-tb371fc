@@ -120,6 +120,7 @@ packages = [
   "{uefi}",
   "{uefi}/Platforms/Lenovo",
   "{uefi}/Common/Mu",
+  "{uefi}/Common/Mu_OEM_Sample",
   "{edk2}",
   "{uefi}/Silicon/Qualcomm",
   "{uefi}/Silicon/Silicium",

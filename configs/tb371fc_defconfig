@@ -36,4 +36,4 @@ CONFIG_XNU_DT_PANIC_REGION=y
 
 # REQUIRED: board-specific consolidated storage/display/keystore archive path
 # Temporary board linking bridge until real display/power/storage archives exist.
-CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/tb371fc-board-active/libTb371fcBoardBringup.a"
+CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/tb371fc-board-active/libTb371fcBoardBringup.a -Wl,-force_load,{tree}/build/tb371fc-input/libTb371fcInput.late.a"

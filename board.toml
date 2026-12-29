@@ -136,7 +136,10 @@ ENABLE_SECUREBOOT = 0
 # Measured from fastboot: boot_a / boot_b = 0x6000000 = 100663296 bytes (96 MiB).
 # from /dev/block/by-name: boot_a = /dev/block/sde11, boot_b = /dev/block/sde34,
 # dtbo_a = /dev/block/sde17, dtbo_b = /dev/block/sde40 (UFS LUN 4 / sde).
-# dtb = "kits/tb371fc/firmware/tb371fc-stock-base00-overlay01-normalized.dtb"
+# The board DT is compiled by the payload step from dts/tb371fc.dts into the
+# build tree; bootimg appends it to the boot image. (A normalized stock
+# DTB0+DTBO1 is still a later bring-up input for the real hardware tree.)
+dtb = "device-tree/hardware.dtb"
 max_image_bytes = 100663296
 
 [bootimg.image]

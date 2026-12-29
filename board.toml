@@ -61,6 +61,7 @@ archives = [
   "component:RamBlock",
   "build-tb371fc-board-active.py",
   "build-tb371fc-display.py",
+  "build-tb371fc-input.py",
 ]
 
 [os_overrides."ipados-17.7.11-21H461".kernel.embedded_components]

@@ -1,0 +1,75 @@
+diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
+index bca4c7c..6231d0f 100644
+--- a/osfmk/arm64/start.s
++++ b/osfmk/arm64/start.s
+@@ -38,6 +38,40 @@
+ #endif
+ #include <arm64/exception_asm.h>
+ 
++/*
++ * TB371FC bring-up entry markers (row 0 of the firmware framebuffer, 64x64 each):
++ *   red   x=0   - start_first_cpu entered (x0 = boot_args, MMU off)
++ *   green x=72  - bootstrap page tables built, MMU still off (x20 = boot_args)
++ * After the MMU is enabled the primary CPU spins ~3-4 s before continuing
++ * (x9 only), so an immediate reboot (= MMU-on fault) is told apart from a
++ * later one. Nothing is drawn after the MMU is on: the bootstrap V=P table maps
++ * the framebuffer as Normal-WB memory and writing it there may external-abort
++ * (17: red+green, no blue, reboot). Colour is BGRA (0xAARRGGBB).
++ */
++.macro TB_MARK ptr, colour, xoff
++	mov		x9, \ptr
++	ldr		x10, [x9, #0x28]			// Video.v_baseAddr
++	cbz		x10, 9f
++	ldr		x11, [x9, #0x38]			// v_rowBytes
++	lsr		x11, x11, #2				// row pixels
++	mov		x13, #\xoff
++	add		x10, x10, x13, lsl #2
++	movz	w12, #(\colour >> 16), lsl #16
++	movk	w12, #(\colour & 0xffff)
++	mov		x13, #64					// rows
++Ltb_row_\@:
++	mov		x14, x10
++	mov		x15, #64					// cols
++Ltb_col_\@:
++	str		w12, [x14], #4
++	subs	x15, x15, #1
++	b.ne	Ltb_col_\@
++	add		x10, x10, x11, lsl #2
++	subs	x13, x13, #1
++	b.ne	Ltb_row_\@
++9:
++.endmacro
++
+ #if __ARM_KERNEL_PROTECT__
+ #include <arm/pmap.h>
+ #endif /* __ARM_KERNEL_PROTECT__ */
+@@ -463,6 +497,7 @@ start_cpu:
+ 	.align 2
+ 	.globl EXT(start_first_cpu)
+ LEXT(start_first_cpu)
++	TB_MARK x0, 0xFFFF0000, 0
+ 
+ 	// Unlock the core for debugging
+ 	msr		OSLAR_EL1, xzr
+@@ -627,6 +662,7 @@ Lbootstrap_tables_ready:
+ 	dsb		ish
+ 
+ 
++	TB_MARK x20, 0xFF00FF00, 72
+ 	b		common_start
+ 
+ /*
+@@ -765,6 +801,13 @@ common_start:
+ 	MOV64   x0, SCTLR_EL1_DEFAULT
+ 	MSR_SCTLR_EL1_X0
+ 	isb		sy
++	cbnz	x21, 1f
++	// TB371FC: ~3-4 s pause (primary only) so an MMU-on fault (instant reboot) is told apart from a later one
++	movz	x9, #0xFFFF, lsl #16
++Ltb_mmu_wait:
++	subs	x9, x9, #1
++	b.ne	Ltb_mmu_wait
++1:
+ 
+ #if !VMAPPLE
+ 	MOV64   x1, SCTLR_EL1_DEFAULT

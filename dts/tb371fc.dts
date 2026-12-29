@@ -37,9 +37,14 @@
     // CANDIDATE single contiguous DRAM range for ADT handoff, taken from the
     // physical TB371FC first-light safe XNU window 0xc0000000..0xe8000000
     // (640 MiB, ends below reserved 0xea000000). Re-verify at UEFI bring-up.
+    // Must cover the DarwinBoot owned window (owned_memory_size = 0x120000000 =
+    // 4.5 GiB from 0xC0000000). The old 640 MiB value (first-light safe window)
+    // described less RAM than the loader hands over, and the kernel hung in early
+    // VM init on hardware (2026-12-29, green hand-off square shown, no XNU output).
+    // j716f (same SoC) uses 0x1_40000000 = 5 GiB here.
     memory@c0000000 {
         device_type = "memory";
-        reg = <0x0 0xc0000000 0x0 0x28000000>;
+        reg = <0x0 0xc0000000 0x1 0x40000000>;
         status = "okay";
     };
 

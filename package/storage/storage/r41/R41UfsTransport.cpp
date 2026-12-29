@@ -3,6 +3,8 @@
 #include "R41Sha256.h"
 #include "ReadCommandPolicy.h"
 #include "SmmuGroupPlan.h"
+#include <pexpert/pexpert.h>
+#include <IOKit/IOLib.h>
 
 namespace tb371fc_r41 {
 namespace {
@@ -1345,9 +1347,23 @@ InitReport Transport::initialize(const Platform &platform, const Budget &budget,
   }
   report_.lun4_matched = matched;
   if (!matched) {
-    quarantine(static_cast<uint32_t>(Error::Lun4Mismatch));
-    failInit(Error::Lun4Mismatch, kKnownLba);
-    return report_;
+    // The reference block is TB-J716F's dtbo header at this LBA; TB371FC's LUN 4 layout and
+    // content differ, so the byte compare cannot pass here. tb371fc-ufs-skip-known=1 keeps
+    // going: the GPT header/entry CRCs and the SHNGROOT manifest SHA-256 still validate reads.
+    unsigned skip_known = 0;
+    PE_parse_boot_argn("tb371fc-ufs-skip-known", &skip_known, sizeof(skip_known));
+    IOLog("[TB371FC r41] lun4 known-block mismatch lba=%llu crc=%08x ref=%08x first="
+           "%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x skip=%u\n",
+           (unsigned long long)kKnownLba, report_.lun4_crc32, ieeeCrc32(lun4_reference, kBlockBytes),
+           g_init_block[0], g_init_block[1], g_init_block[2], g_init_block[3],
+           g_init_block[4], g_init_block[5], g_init_block[6], g_init_block[7],
+           g_init_block[8], g_init_block[9], g_init_block[10], g_init_block[11],
+           g_init_block[12], g_init_block[13], g_init_block[14], g_init_block[15], skip_known);
+    if (skip_known != 1) {
+      quarantine(static_cast<uint32_t>(Error::Lun4Mismatch));
+      failInit(Error::Lun4Mismatch, kKnownLba);
+      return report_;
+    }
   }
 
   report_.phase = Phase::Lun0Capacity;

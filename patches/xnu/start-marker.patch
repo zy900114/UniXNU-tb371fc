@@ -1,0 +1,33 @@
+diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
+index d4909c7..a5fc73b 100644
+--- a/osfmk/arm64/start.s
++++ b/osfmk/arm64/start.s
+@@ -458,6 +458,28 @@ start_cpu:
+ 	.globl EXT(start_first_cpu)
+ LEXT(start_first_cpu)
+ 
++	// TB371FC bring-up marker: blue 64x64 block at the top-left of the firmware
++	// framebuffer, from the physical boot_args (x0) before anything else runs.
++	// MMU is off. boot_args.Video starts at +0x28: v_baseAddr, v_display,
++	// v_rowBytes(+0x38), v_width, v_height.
++	mov		x19, x0
++	ldr		x9, [x19, #0x28]			// fb base (pixels)
++	ldr		x10, [x19, #0x38]			// row bytes
++	lsr		x10, x10, #2				// row pixels
++	mov		w14, #0xFFFF0000				// BGRA blue
++	mov		x11, #64					// rows
++Ltb_marker_row:
++	mov		x13, x9
++	mov		x12, #64					// cols
++Ltb_marker_col:
++	str		w14, [x13], #4
++	subs		x12, x12, #1
++	b.ne		Ltb_marker_col
++	add		x9, x9, x10, lsl #2
++	subs		x11, x11, #1
++	b.ne		Ltb_marker_row
++	mov		x0, x19
++
+ 	// Unlock the core for debugging
+ 	msr		OSLAR_EL1, xzr
+ 	msr		DAIFSet, #(DAIFSC_ALL)				// Disable all interrupts

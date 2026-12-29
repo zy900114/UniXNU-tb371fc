@@ -179,7 +179,18 @@ title = "TB371FC iPadOS 17 (Desktop)"
 # generic early-boot set j716f uses on the same XNU. Without them the display,
 # touch and buttons drivers never start (2026-12-29 hardware: entry 1 hung).
 kernel_args = [
-  "serial=3",
+  # 2026-12-29 19: "-serial=3" dropped -- with serial output enabled the console writes to a UART this
+  # board has no route for instead of the screen (and may spin on it); "-v" selects the text console
+  # so the kernel log is rendered into the firmware framebuffer. Restore serial=3 only with an earlylog patch.
+  "-v",
+  # 2026-12-29 22:30: 20 reached "Still waiting for root device". The R41 window provider
+  # (package/storage/storage/r41/R41Entry.cpp) publishes the OS volume from the SHNGROOT
+  # manifest on userdata, then restarts to the UEFI menu unless this is set.
+  "tb371fc-r41-continue=1",
+  # 2026-12-29 23:00: the storage kit's UFS self-test compares LUN4 LBA 155466 against TB-J716F's
+  # dtbo header (hard-coded reference); TB371FC's LUN 4 differs, so skip that compare. GPT CRCs and
+  # the SHNGROOT manifest SHA-256 still validate reads. Pin a TB371FC reference block later.
+  "tb371fc-ufs-skip-known=1",
   "smp=1",
   "armcpu-self-ipi=1",
   "armcpu-edge=1",

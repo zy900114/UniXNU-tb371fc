@@ -1,0 +1,84 @@
+diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
+index bca4c7c..24c0d89 100644
+--- a/osfmk/arm64/start.s
++++ b/osfmk/arm64/start.s
+@@ -38,6 +38,42 @@
+ #endif
+ #include <arm64/exception_asm.h>
+ 
++#include <arm64/exception_asm.h>
++
++/*
++ * TB371FC bring-up stage marker. Paints one 32x32 block per phase in a row
++ * along the top-left of the firmware framebuffer (MMU off, physical address
++ * from boot_args in x0). x9..x17 scratch only; x0..x8 and x18..x30 are kept.
++ * Blocks: phase 1 at x=0, phase 2 at x=40, ... Colour = 0xFF000000 | phase.
++ */
++.macro TB_MARK phase
++	mov		x19, x0
++	ldr		x9, [x19, #0x28]			// Video.v_baseAddr
++	cbz		x9, 9f
++	ldr		x10, [x19, #0x38]			// v_rowBytes
++	lsr		x10, x10, #2				// row pixels
++	mov		w14, #0xFF000000
++	add		w14, w14, #\phase
++	mov		x15, #\phase
++	sub		x15, x15, #1
++	lsl		x15, x15, #5
++	add		x15, x15, #8
++	add		x9, x9, x15, lsl #2			// fb + (phase-1)*32 + 8 px
++	mov		x11, #32					// rows
++1:
++	mov		x13, x9
++	mov		x12, #32					// cols
++2:
++	str		w14, [x13], #4
++	subs		x12, x12, #1
++	b.ne		2b
++	add		x9, x9, x10, lsl #2
++	subs		x11, x11, #1
++	b.ne		1b
++	mov		x0, x19
++9:
++.endmacro
++
+ #if __ARM_KERNEL_PROTECT__
+ #include <arm/pmap.h>
+ #endif /* __ARM_KERNEL_PROTECT__ */
+@@ -463,6 +499,7 @@ start_cpu:
+ 	.align 2
+ 	.globl EXT(start_first_cpu)
+ LEXT(start_first_cpu)
++	TB_MARK 1
+ 
+ 	// Unlock the core for debugging
+ 	msr		OSLAR_EL1, xzr
+@@ -483,6 +520,7 @@ LEXT(start_first_cpu)
+ 	ldr		x24, [x20, BA_MEM_SIZE]				// Get the physical memory size
+ 	adrp	x25, EXT(bootstrap_pagetables)@page	// Get the start of the page tables
+ 	ldr		x26, [x20, BA_BOOT_FLAGS]			// Get the kernel boot flags
++	TB_MARK 2
+ 
+ 	// Clear the registers that will be used to store the userspace thread pointer and CPU number.
+ 	// We may not actually be booting from ordinal CPU 0, so this register will be updated
+@@ -761,10 +799,12 @@ common_start:
+ 	PAC_INIT_KEY_STATE tmp=x0, tmp2=x1
+ #endif /* HAS_APPLE_PAC */
+ 
++	TB_MARK 3
+ 	// Enable caches, MMU, ROP and JOP
+ 	MOV64   x0, SCTLR_EL1_DEFAULT
+ 	MSR_SCTLR_EL1_X0
+ 	isb		sy
++	TB_MARK 4
+ 
+ #if !VMAPPLE
+ 	MOV64   x1, SCTLR_EL1_DEFAULT
+@@ -830,6 +870,7 @@ common_start:
+ 	mov	lr, x21
+ #endif
+ 
++	TB_MARK 5
+ 	// Return to arm_init()
+ 	ret
+ 

@@ -1,0 +1,18 @@
+diff --git a/pexpert/arm/pe_init.c b/pexpert/arm/pe_init.c
+index f3532cc..6cc2d5e 100644
+--- a/pexpert/arm/pe_init.c
++++ b/pexpert/arm/pe_init.c
+@@ -534,7 +534,12 @@ PE_create_console(void)
+ 	 */
+ 	check_for_panic_log();
+ 
+-	if (PE_state.video.v_display) {
++	/* TB371FC bring-up (from Denis0x00/UniXNU-j716f j716f-verbose-text-console.patch):
++	 * "-v" selects the text console so the kernel log is rendered into the
++	 * firmware framebuffer; without it keep the graphics mode. */
++	unsigned int verbose = 0;
++	if (PE_state.video.v_display &&
++	    !PE_parse_boot_argn("-v", &verbose, sizeof(verbose))) {
+ 		PE_initialize_console(&PE_state.video, kPEGraphicsMode);
+ 	} else {
+ 		PE_initialize_console(&PE_state.video, kPETextMode);

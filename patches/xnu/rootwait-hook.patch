@@ -1,0 +1,25 @@
+diff --git a/iokit/bsddev/IOKitBSDInit.cpp b/iokit/bsddev/IOKitBSDInit.cpp
+index 67ea6a8..b6b5a2e 100644
+--- a/iokit/bsddev/IOKitBSDInit.cpp
++++ b/iokit/bsddev/IOKitBSDInit.cpp
+@@ -31,6 +31,10 @@
+ #include <IOKit/IOCatalogue.h>
+ #include <IOKit/IODeviceTreeSupport.h>
+ #include <IOKit/IOKitKeys.h>
++/* TB371FC bring-up: the root-device wait loop calls this weak hook every iteration; the
++ * storage archive implements it (runs the R41 pre-root probe once, then prints a status
++ * line so the state is still on the text console when the wait panics). */
++extern "C" void tb371fc_root_wait_hook(void) __attribute__((weak_import));
+ #include <IOKit/IONVRAM.h>
+ #include <IOKit/IOPlatformExpert.h>
+ #include <IOKit/IOUserClient.h>
+@@ -952,6 +956,9 @@ IOFindBSDRoot( char * rootName, unsigned int rootNameSize,
+ 	}
+ 
+ 	do {
++		if (&tb371fc_root_wait_hook) {
++			tb371fc_root_wait_hook();
++		}
+ 		t.tv_sec = ROOTDEVICETIMEOUT;
+ 		t.tv_nsec = 0;
+ 		matching->retain();

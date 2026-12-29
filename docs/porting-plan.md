@@ -126,7 +126,14 @@
 5. **UEFI 构建**：补齐 Mu-Silicium 公共层，编译 `SILICIUM_UEFI.fd`，
    核对 `board.toml` `[firmware]` 的 `config` / `dsc` / `fd` / `packages`。
 6. **按官方顺序构建**：`./unixnu fetch` → `kernel` → `build package` → `firmware` → `payload` → `bootimg`。
-7. **真机验证**：先确认 ABL 是否接受 `fastboot boot`，否则按当前槽位 `b` 用 `fastboot flash boot_b`；
-   全程备好 ZUI 官方线刷包与 9008 救砖手段。
+7. **真机首次点亮（不写分区优先）**：`board.toml` 已配 `boot_menu_theme = "oc-like"`，
+   `uefi-tb371fc` 带有 `Tb371fcIoConsoleBdsDxe` + `UniXNU` 启动应用，将来可提供双系统选择界面。
+   但启动菜单只在「启动前」选择，无法挽救启动中挂死；因此首次点亮按**零分区写入**顺序进行：
+   - 首选 `fastboot boot boot.img`（不写任何分区，重启即回 ZUI）；
+   - 若 ABL 拒绝 `fastboot boot`，采用 `cyjin-yl` 已在本机型验证的 `tb-bootmenu` + SD 卡
+     kexec 路线（镜像放 SD 卡，平板分区不动）；
+   - 只有系统稳定点亮后，才考虑把菜单固化进 `recovery_a` 做正式双系统。
+   全程保留 ZUI 16.0.474 官方线刷包与 9008 救砖手段兜底；内核在 11 个板级桥接符号未替换前
+   仅供获取早期日志，不得当作可用系统。
 
 > 风险提示：在步骤 1–6 完成前，任何产物都不可刷入真机。

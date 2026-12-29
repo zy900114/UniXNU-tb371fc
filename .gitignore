@@ -1,9 +1,5 @@
-firmware-stock/
+build/
 ipsw-inputs/
-out/
-.cache/
+firmware-stock/
 unixnu.local.toml
-*.o
-*.a
-__pycache__/
-*.pyc
+*.img

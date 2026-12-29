@@ -1,0 +1,13 @@
+diff --git a/osfmk/arm/arm_init.c b/osfmk/arm/arm_init.c
+index a81d6c4..82ea425 100644
+--- a/osfmk/arm/arm_init.c
++++ b/osfmk/arm/arm_init.c
+@@ -353,6 +353,8 @@ arm_init(
+ 	DTEntry chosen = NULL;
+ 	unsigned int dt_entry_size = 0;
+ 
++	/* arm_init entry: nothing painted here (see tb_mark); tb_mark(1) records arrival. */
++
+ 	arm_setup_pre_sign();
+ 
+ 	arm_slide_rebase_and_sign_image();

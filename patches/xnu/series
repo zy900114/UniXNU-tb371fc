@@ -1,1 +1,25 @@
-# No board-specific XNU patches yet (see docs/hardware-baseline.md).
+# TB371FC board-specific XNU patches (bring-up markers; remove once the kernel reaches its console).
+# (stage-markers.patch removed 2026-12-29 21:30: its TB_MARK 3 ran with x0 = exception-vector address
+#  and TB_MARK 4/5 wrote the framebuffer PA after MMU-on without a mapping; 15 hung in start.s.
+#  Correction: 14's red block was its start_first_cpu entry marker (0xFFFF0000 is red, same spot
+#  and colour as the arm_init marker), so 'start.s completes' was never actually established.)
+# entry-stages: row 0 of the firmware framebuffer, 64x64 each (x9..x15 clobbered only):
+#   red x=0 = start_first_cpu entered; green x=72 = page tables built, MMU still off.
+#   Drawn with the boot-args pointer that is live at each point (x0 at entry, x20 afterwards).
+#   After the MMU is enabled nothing is drawn (17: the bare framebuffer store aborted and
+#   rebooted the device); the primary CPU only spins ~3-4 s so the reboot timing tells
+#   "MMU-on fault" (instant) from "later fault" (after the pause).
+entry-stages.patch
+# arm-init-marker: comment-only placeholder now (nothing is painted before arm_vm_init).
+arm-init-marker.patch
+# arm-init-stages: six 32x32 blocks at y 144..175 inside arm_init; phases 1-3 only record progress, 4-6 paint via ml_io_map:
+#   1 = after slide/rebase/sign, 2 = after PE_init_platform, 3 = before arm_vm_init,
+#   4 = after arm_vm_init, 5 = after PE_create_console, 6 = before machine_startup.
+arm-init-stages.patch
+# verbose-text-console: "-v" selects the XNU text console (kPETextMode) so the kernel log is drawn
+# into the firmware framebuffer; stock PE_create_console only checks v_display and ignores -v.
+verbose-text-console.patch
+# rootwait-hook: IOKitBSDInit root wait loop calls the weak C hook tb371fc_root_wait_hook each iteration
+# (R41Entry.cpp: run the pre-root probe once + status line). Nothing else in this kernel invoked
+# tb371fc_storage_power_probe (the old power probe that did is archived, not built), so UFS was never probed.
+rootwait-hook.patch

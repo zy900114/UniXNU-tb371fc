@@ -743,6 +743,26 @@ void reportPostRootAndRestart(const char *root_dev, const char *fs_type, int rea
            post.cb2_fsr, post.cb3_fsr, post.cb2_tlbstatus, post.cb3_tlbstatus,
            post.utrlrsr, post.utrldbr);
   }
+  // Keep a compact status on screen: the root-device wait panics ~75 s later, and the
+  // one-shot probe lines above have scrolled off the text console by then (2026-12-29, image 21).
+  static bool status_started = false;
+  if (!status_started && g_os_device == nullptr) {
+    status_started = true;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    IOCreateThread([](void *) {
+      const auto &m = g_init_report.gpt.manifest;
+      for (unsigned n = 0; n < 40 && g_os_device == nullptr; n++) {
+        IOSleep(5000);
+        printf("[TB371FC r41] status t+%us online=%d phase=%s err=%s manifest=%d/%u wins=%u "
+               "os_dev=%d sysos_dev=%d\n",
+               (n + 1) * 5, int(transport.online()), phaseName(g_init_report.phase),
+               errorName(g_init_report.error), int(m.valid), unsigned(m.status),
+               unsigned(m.window_count), int(g_os_device != nullptr), int(g_sysos_device != nullptr));
+      }
+    }, nullptr);
+#pragma clang diagnostic pop
+  }
   unsigned continue_boot = 0;
   if (PE_parse_boot_argn("tb371fc-r41-continue", &continue_boot, sizeof(continue_boot)) &&
       continue_boot == 1) {
@@ -841,6 +861,29 @@ int verifiedVolumeQuery(dev_t device, const char *expected_uuid, uint8_t *manife
 
 extern "C" unsigned tb371fc_storage_power_probe(void) {
   return tb371fc_r41_kernel::runPreRoot();
+}
+
+// Called by IOKitBSDInit's root-device wait loop (patches/xnu/rootwait-hook.patch) every
+// iteration. Nothing else in this kernel invoked tb371fc_storage_power_probe, so the UFS
+// probe never ran (2026-12-29, images 20-22: "Still waiting for root device" with no r41
+// output). Run it once from this thread context, then keep a status line on the console.
+static unsigned g_root_wait_calls = 0;
+static unsigned g_root_wait_probe_rc = 999;
+extern "C" void tb371fc_root_wait_hook(void) {
+  using namespace tb371fc_r41_kernel;
+  if (__atomic_fetch_add(&g_root_wait_calls, 1U, __ATOMIC_SEQ_CST) == 0) {
+    printf("[TB371FC r41] root-wait hook: running pre-root probe\n");
+    g_root_wait_probe_rc = runPreRoot();
+    printf("[TB371FC r41] root-wait hook: probe returned %u\n", g_root_wait_probe_rc);
+  }
+  const auto &m = g_init_report.gpt.manifest;
+  printf("[TB371FC r41] status calls=%u ret=%u online=%d phase=%s err=%s manifest=%d/%u "
+         "wins=%d/%u parent=%d/%u reg=%d os_dev=%d sysos_dev=%d\n",
+         g_root_wait_calls, g_root_wait_probe_rc, int(transport.online()),
+         phaseName(g_init_report.phase), errorName(g_init_report.error), int(m.valid),
+         unsigned(m.status), int(m.os_index >= 0), unsigned(m.window_count),
+         int(g_pub.parent_matched), unsigned(g_pub.parent_size),
+         int(g_pub.classes_registered), int(g_os_device != nullptr), int(g_sysos_device != nullptr));
 }
 
 extern "C" void tb371fc_r41_post_root_probe(const char *root_dev, const char *fs_type,

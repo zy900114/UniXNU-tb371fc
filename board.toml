@@ -139,7 +139,7 @@ ENABLE_SECUREBOOT = 0
 # The board DT is compiled by the payload step from dts/tb371fc.dts into the
 # build tree; bootimg appends it to the boot image. (A normalized stock
 # DTB0+DTBO1 is still a later bring-up input for the real hardware tree.)
-dtb = "device-tree/hardware.dtb"
+dtb = "../device-tree/hardware.dtb"
 max_image_bytes = 100663296
 
 [bootimg.image]

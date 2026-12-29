@@ -78,7 +78,7 @@ AREAS = [
             'uefi-tb371fc/Platforms/Lenovo/tb371fcPkg (67 files) derived from j716fPkg with '
             'Tb371fcInheritedFbDxe, Tb371fcKeysDxe, Tb371fcIoConsoleBdsDxe, MemoryMapLib and '
             'Tb371fcEarlyHandoffLib; all 21 INF/INC/DEC references and .inf SOURCE files resolved.',
-            'Candidate framebuffer 2880x1800 BGRX32 @0x9C000000 (NT36532 3K panel) and '
+            'Measured framebuffer 2944x1840 BGRX32 @0x9C000000, stride 11776 (NT36532 3K panel; physical first-light contract) and '
             'High RAM 0xD0000000..0x200000000 (8 GiB SKU) are marked CANDIDATE/REQUIRED.',
             'FD base 0xCE000000 / 7 MiB is a placeholder pending hardware verification.',
         ],
@@ -168,7 +168,7 @@ AREAS = [
                 '(BOE and Tianma), 24 bpp; timing width=0x5c0(1472), height=0x730(1840), '
                 'h-front 201/h-back 60/h-pulse 12, v-front 26/v-back 182/v-pulse 2.',
                 'cont_splash_region@9c000000 = 0x2300000 (35 MiB).'],
-        configuration=['Candidate GOP geometry 2880x1800 BGRX32 @0x9C000000 in uefi-tb371fc.',
+        configuration=['GOP geometry 2944x1840 BGRX32 @0x9C000000 (stride 11776, measured on physical TB371FC) laid out in uefi-tb371fc; boot-time verification pending.',
                        'package/display holds 8 migrated source files from xiuyityer/UniXNU-tb371fc.'],
         procedure=['python3 scripts/parse_dtb.py firmware-stock/dtbo.img',
                    'Verify inherited framebuffer geometry and stride at first UEFI boot.'],

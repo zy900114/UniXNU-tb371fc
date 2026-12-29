@@ -77,3 +77,21 @@
 尚未解决：显示对象**没有**定义 `native_legacy_panel_off` / `native_external_display_active`（全树 grep 无定义），
 它们目前仍由 `Tb371fcBoardStubs.c` 的存根提供；下一步要么在板级源码补实现，要么找到真正提供者。
 也还没有把它们打成 `libNativeLegacyDisplay.late.a`、没有替换 `GopFramebuffer` 的 embedded 归档归属。
+
+### 2026-12-29 显示归档已编成，内核链接需要 original-bindings
+
+- 新增 `package/display/Tb371fcLegacyHooks.cpp`（display 侧不再用存根提供
+  `native_legacy_panel_off` / `native_external_display_active`；另补 `tb371fc_console_handoff`、
+  weak `tb371fc_input_start`）。
+- 新增 `scripts/build-tb371fc-display.py`：从内核编译记录编译 `package/display` 6 个源文件，
+  打 `build/native-legacy-display/libNativeLegacyDisplay.late.a` + `build-report.json`；
+  同时用 `scripts/tb371fc-legacy-abi.py` 从 kernelcache 生成 `OriginalLegacyFramebufferABI.h`。
+- `board.toml`：`embedded_components.GopFramebuffer = "build-tb371fc-display.py"`；
+  `configs/tb371fc_defconfig`：`CONFIG_XNU_NATIVE_LEGACY_DISPLAY=y`；`Tb371fcBoardStubs.c` 删掉两个显示符号。
+- Debian 实测：archive 构建成功（6 对象，949,976 B），`./unixnu kernel` 跑到 XNU 链接时失败：
+  184 个未定义符号全部是 `IOMobileFramebufferLegacy` 原始类符号
+  （172 个 `opaqueN` vtable 槽 + `gMetaClass`、构造/析构、`__ZTV`、init/probe/setProperties/
+  systemWillShutdown/getWorkLoop/completeCurrentSwap/getDisplayDimensions/applyStateRequest 等 12 个）。
+- 解法（照 j716f）：从本机 kernelcache 的 vtable 取槽地址，生成 `original-bindings.S`
+  （`.globl name; .set name, VA`），汇编后一起链接。**尚未实现这一步**；还需处理
+  `__GLOBAL__sub_I_NativeLegacyDisplay.cpp` 是局部符号的问题（编译后把 nlist 的 N_EXT 置位即可）。

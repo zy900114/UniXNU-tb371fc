@@ -17,7 +17,7 @@
 - 面板：NT36532 3K DSC 视频模式（BOE / 天马两版），24 bpp；
   DTBO timing 报 `width=0x5c0(1472)`、`height=0x730(1840)`、h-front 201 / h-back 60 / h-pulse 12、
   v-front 26 / v-back 182 / v-pulse 2；`cont_splash_region@9c000000` = 35 MiB。
-- 候选 GOP 几何：`2880x1800 BGRX32 @0x9C000000`（见 `uefi-tb371fc` 的 `tb371fc.dsc`），**需在 bring-up 时核对**。
+- 实测 GOP 几何（物理 first-light 契约）：`2944x1840 BGRX32 @0x9C000000`，stride 11776（`uefi-tb371fc` 的 `tb371fc.dsc` 已同步），**启动时仍需核对**。
 
 ## 构建期依赖
 

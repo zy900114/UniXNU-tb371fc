@@ -126,3 +126,19 @@
 - Debian 实测 `./unixnu kernel` **`KERNEL_EXIT=0`**；kernel.macho sha256
   `d8a94a339514575734021f43dfd62cbbf87b74e0a204a5404dc0ba3a45c3e0f3`。
 - 仍有 5 个电源/存储桥接存根未替换；真机未验证。
+
+### 2026-12-29 存储归档接入（Debian 实测）
+
+- 从 j716f 的 `build-j716f-storage-active.py` 派生 `scripts/build-tb371fc-storage-active.py`
+  （j716f→tb371fc / J716f→Tb371fc 改名，STORAGE_REL 指向嵌套的 `kits/tb371fc/storage/storage`）。
+- 脚本编 11 个对象（5 个 SoC 平台源 + 4 个存储源 + patched IOBlockStorageDevice / R41 根窗口 /
+  NativeRamBlock 的 late-init 变体），产物 `build/tb371fc-storage-active/libTb371fcStorageBringup.a`，
+  导出 `_native_verified_block_*`、`_native_ram_block_*` 等，均通过“唯一导出”检查。
+- 新增 `Tb371fcStorageGlue.c`：`tb371fc_rtc_on_store_ready`（空实现，包/电源层暂无 RTC 源）与
+  `native_ufs_store_readv`（返回 -1，让 NativeRamBlock 走自己的回退读循环；弱引用在本内核静态链接下仍需定义）。
+- `board.toml`：`archives` 的 `component:RamBlock` 换成 storage 脚本，`embedded_components.RamBlock` 指向它；
+  defconfig 中 `CONFIG_XNU_EXTRA_LD_ARCHIVES` 追加 `-force_load libTb371fcStorageBringup.a`。
+  删掉了 `Tb371fcBoardStubs.c` 的 5 个存储/verified-root 存根。
+- Debian `./unixnu kernel` **`KERNEL_EXIT=0`**；kernel.macho sha256
+  `d42a465b0bbf68190cb378174b683aeba8fd046dd68c85a0e94a6086fd59f4d5`。
+- 仍剩 5 个电源/休眠存根；`tb371fc_rtc_on_store_ready` 是空钩子；真机未验证。

@@ -50,3 +50,16 @@
 
 完成任意一步，都需要重新执行官方 `./unixnu kernel` 并在 GitHub Actions 上验证，再拿新
 `boot.img` 过真机（先 `fastboot boot`，不写分区）。
+
+## 进展（2026-12-29）
+
+- 新增 `scripts/tb371fc-legacy-abi.py`：直接从本机 `ipsw-inputs/kernelcache.decompressed`
+  按**模式**定位 vtable（不依赖 j716f 硬编码地址）。
+- 审计结果（`build/native-legacy-display/OriginalLegacyFramebufferABI.json`）：
+  - `IOMobileFramebufferLegacy` vtable VA `0xfffffff006f38570`（`__PLK_DATA_CONST`）
+  - 358 槽全部指向 `__TEXT_EXEC`/`__PLK_TEXT_EXEC`，vtable 后 24 字节为 0
+  - 纯虚槽 `[211, 213, 245, 246, 306, 307, 337, 338, 345]` 共用同一目标
+  - slot 249 `getDisplayDimensions` 读取 `+5808`/`+5812` —— 与 21H461 布局一致
+  - 已生成 `build/native-legacy-display/OriginalLegacyFramebufferABI.h`
+- **仍未做**：用它编译 `package/display` 成 `libNativeLegacyDisplay.late.a`、替换存根、打开
+  `CONFIG_XNU_NATIVE_LEGACY_DISPLAY`。该头文件只是 ABI 审计产物，不代表显示已能工作。

@@ -63,3 +63,17 @@
   - 已生成 `build/native-legacy-display/OriginalLegacyFramebufferABI.h`
 - **仍未做**：用它编译 `package/display` 成 `libNativeLegacyDisplay.late.a`、替换存根、打开
   `CONFIG_XNU_NATIVE_LEGACY_DISPLAY`。该头文件只是 ABI 审计产物，不代表显示已能工作。
+
+### 2026-12-29 显示源码编译探针
+
+在 Debian 上用 `IOPlatformExpert.cpo.json` 的编译记录直接编译 `package/display` 五个源文件：
+
+- `NativeLegacyDisplay.cpp` ✅（槽位 345 在 TB 源码里叫 `backendTimingEnabled()`，已按此改 ABI 头，不再用 `opaque345`）
+- `DisplayLifecycle.cpp` ✅
+- `DisplaySupport.cpp` ✅
+- `NativeGOPPresenter.cpp` ✅
+- `TbGpuCacheExport.cpp` ✅
+
+尚未解决：显示对象**没有**定义 `native_legacy_panel_off` / `native_external_display_active`（全树 grep 无定义），
+它们目前仍由 `Tb371fcBoardStubs.c` 的存根提供；下一步要么在板级源码补实现，要么找到真正提供者。
+也还没有把它们打成 `libNativeLegacyDisplay.late.a`、没有替换 `GopFramebuffer` 的 embedded 归档归属。

@@ -72,7 +72,7 @@ def main() -> None:
         'triple': TRIPLE,
         'archive': str(archive),
         'archive_sha256': sha256(archive),
-        'source_sha256': {'package/board/Tb371fcBoardStubs.c': sha256(SOURCE)},
+        'source_sha256': {'kits/tb371fc/board/Tb371fcBoardStubs.c': sha256(SOURCE)},
         'status': 'linking-bridge-only',
     }
     (OUT / 'build-report.json').write_text(json.dumps(report, indent=2) + '\n')

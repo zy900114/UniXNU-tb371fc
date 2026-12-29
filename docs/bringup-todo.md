@@ -109,3 +109,20 @@
 - `./unixnu kernel` 在 Debian 实测 **`KERNEL_EXIT=0`**；kernel.macho sha256
   `cc7666cc4e698b3a3f3290499c559a1c58db797d385184ff4cfbf0dd3ad76740`。
 - 这仍然是**构建成功**，不是显示可用：显示/设备树/内存映射都还没在真机验证。
+
+### 2026-12-29 输入归档接入（Debian 实测）
+
+- 新增 `scripts/tb371fc-hid-abi.py`：用构造函数的字节签名定位 `IOHIDDevice`，从本机 kernelcache
+  得到 vtable `0xfffffff006d045c0`（207 槽、纯虚槽 [180]、边界 24 字节为 0），生成
+  `build/tb371fc-input/OriginalHidDeviceABI.h`。
+- 新增 `scripts/build-tb371fc-input.py`：编译 `package/input` 8 个源文件（.c 用 C 记录、
+  .cpp 用 C++ 记录），生成 `original-bindings.S`（IOHIDDevice vtable 槽 + `__ZTV` + C2/D2/gMetaClass），
+  打 `build/tb371fc-input/libTb371fcInput.late.a`。
+  - 构造 `C2=0xfffffff005ad94f8`、`D2=0xfffffff005ad9518`、`gMetaClass=0xfffffff007ae6fa0`
+  - `__GLOBAL__sub_I_NativeHidInput.cpp` 同样做 N_EXT 全局化
+  - 天马触摸固件经 `.incbin` 嵌入（本地 245,760 B；CI 无固件时为 0 字节 stub，运行时长度检查会拒绝）
+- `board.toml` archives 增加 `build-tb371fc-input.py`；`tb371fc_defconfig` 的
+  `CONFIG_XNU_EXTRA_LD_ARCHIVES` 追加 `-force_load .../libTb371fcInput.late.a`。
+- Debian 实测 `./unixnu kernel` **`KERNEL_EXIT=0`**；kernel.macho sha256
+  `d8a94a339514575734021f43dfd62cbbf87b74e0a204a5404dc0ba3a45c3e0f3`。
+- 仍有 5 个电源/存储桥接存根未替换；真机未验证。

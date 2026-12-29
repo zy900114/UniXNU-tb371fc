@@ -22,8 +22,9 @@ void arm64_platform_sleep_hook(void) {}
 int sheng_system_sleeping(void) { return 0; }
 int sheng_sched_has_active_gpu_render(void) { return 0; }
 
-// Legacy display panel power hook
+// Legacy display panel power hook / external display presence
 void native_legacy_panel_off(void) {}
+int native_external_display_active(void) { return 0; }
 
 // Owner root / RamBlock / GPU addon bridge
 void native_ram_block_gpu_addon(void) {}

@@ -134,7 +134,7 @@ def write_header(pure: list[int], out: Path) -> Path:
         'struct OriginalLegacyStateRequest { uint32_t skipRequested, requested, skipPowered, powered; uint8_t changed; uint8_t pad[11]; };',
         'static constexpr unsigned kLegacyVsyncClients = 5592;',
         'static constexpr unsigned kRequestRect0 = 17, kRequestRect1 = 81, kRequestMasks = 792, kRequestOptions = 804, kRequestDims = 816, kRequestSurfaces = 2624, kRequestNext = 2960;',
-        '#define NATIVE_LEGACY_LEAVES(LEAF) LEAF(211) LEAF(245) LEAF(246) LEAF(306) LEAF(307) LEAF(338) LEAF(345)',
+        '#define NATIVE_LEGACY_LEAVES(LEAF) LEAF(211) LEAF(245) LEAF(246) LEAF(306) LEAF(307) LEAF(338)',
         'class IOMobileFramebufferLegacy : public IOService {',
         ' OSDeclareAbstractStructors(IOMobileFramebufferLegacy)',
         ' unsigned char originalPrivate[0x18a0 - sizeof(IOService)];',
@@ -203,6 +203,10 @@ def write_header(pure: list[int], out: Path) -> Path:
             lines.append(' virtual bool getRefreshAttributes(uint64_t *, bool);')
         elif i == 337:
             lines.append(' virtual IOReturn collectCompletionReports(uint32_t, void *, uint32_t *, uint32_t) = 0;')
+        elif i == 345:
+            # TB371FC board source names the 21H461 vtable+0xac8 query
+            # backendTimingEnabled() (called with `this` only, bit 0 is TimingEnable).
+            lines.append(' virtual bool backendTimingEnabled() = 0;')
         elif i == 354:
             lines.append(' virtual int applyStateRequest(OriginalLegacyStateRequest *, bool);')
         elif i in pure:

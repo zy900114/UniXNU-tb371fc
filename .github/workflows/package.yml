@@ -146,7 +146,10 @@ jobs:
           repository: zy900114/uefi-tb371fc  # TB371FC board package
           path: uefi-tb371fc-board
       - name: stage tb371fcPkg into Mu-Silicium
-        run: cp -a uefi-tb371fc-board/Platforms/Lenovo/tb371fcPkg uefi-tb371fc/Platforms/Lenovo/
+        run: |
+          cp -a uefi-tb371fc-board/Platforms/Lenovo/tb371fcPkg uefi-tb371fc/Platforms/Lenovo/
+          mkdir -p uefi-tb371fc/Resources/Configs
+          cp -a uefi-tb371fc-board/Resources/Configs/tb371fc.toml uefi-tb371fc/Resources/Configs/
 
       - name: select Xcode
         run: |
